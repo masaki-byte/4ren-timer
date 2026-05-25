@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>そろばん教室用4連タイマー</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        .timer-container {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 20px;
+            background: #ffffff;
+        }
+
+        .header-panel {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+            padding-right: 5px;
+        }
+
+        .all-stop-btn {
+            background-color: #000000;
+            color: #ffffff;
+            border: 3px solid #000000;
+            padding: 12px 35px;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .all-stop-btn:hover { background-color: #333333; }
+
+        .timer-row {
+            display: flex;
+            align-items: stretch;
+            margin-bottom: 35px;
+            border-bottom: 3px dashed #000000;
+            padding-bottom: 25px;
+        }
+
+        .timer-row:last-child {
+            margin-bottom: 0;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            margin-right: 25px;
+        }
+
+        .start-btn {
+            width: 130px;
+            height: 90px;
+            border: 4px solid #000000;
+            background-color: #ffffff;
+            color: #000000;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .start-btn:hover { background-color: #f0f0f0; }
+        .start-btn:disabled { background-color: #e0e0e0; border-color: #cccccc; color: #888888; cursor: not-allowed; }
+
+        .stop-btn {
+            width: 130px;
+            height: 50px;
+            border: 3px solid #000000;
+            background-color: #ffffff;
+            color: #000000;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .stop-btn:hover { background-color: #f0f0f0; }
+
+        .main-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .row-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .name-input {
+            width: 180px;
+            height: 45px;
+            border: 3px solid #000000;
+            padding: 0 5px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 20px;
+            background-color: #ffffff;
+            outline: none;
+        }
+
+        .input-box {
+            width: 400px;
+            height: 45px;
+            border: 3px solid #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ffffff;
+        }
+        .time-input {
+            width: 95%;
+            border: none;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            outline: none;
+            background: transparent;
+        }
+
+        .repeat-box {
+            width: 180px;
+            height: 45px;
+            border: 3px solid #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #ffffff;
+        }
+        .repeat-box select {
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid #000000;
+            margin-left: 5px;
+            padding: 2px;
+        }
+
+        .display-box {
+            width: 200px;
+            font-size: 32px;
+            font-weight: bold;
+            font-family: monospace;
+        }
+        .display-box.left { text-align: left; padding-left: 5px; }
+        .display-box.right { text-align: right; padding-right: 5px; box-sizing: border-box; }
+
+        .indicator-container {
+            border: 4px solid #000000;
+            height: 50px;
+            position: relative;
+            background-color: #ffffff;
+            overflow: hidden;
+        }
+
+        .indicator-bar {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background-color: #000000;
+            transition: width 0.1s linear;
+        }
+    </style>
+</head>
+<body>
+
+<div class="timer-container">
+    <div class="header-panel">
+        <button class="all-stop-btn" onclick="allStop()">全停止</button>
+    </div>
+
+    <div class="timer-row" id="timer-row-1">
+        <div class="left-panel">
+            <button class="start-btn" onclick="startTimerWorkflow(1)">スタート</button>
+            <button class="stop-btn" onclick="stopSingleTimer(1)">停止</button>
+        </div>
+        <div class="main-panel">
+            <div class="row-line">
+                <input type="text" class="name-input" value="タイマー①">
+                <div class="input-box">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-input" placeholder="制限時間入力" maxlength="4" oninput="validateInput(this)" onblur="formatInput(this)">
+                </div>
+                <div class="repeat-box">
+                    リピート: 
+                    <select class="repeat-select">
+                        <option value="OFF">OFF</option>
+                        <option value="ON">ON</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row-line">
+                <div class="display-box left count-up">00:00</div>
+                <div class="display-box right count-down">00:00</div>
+            </div>
+            <div class="indicator-container">
+                <div class="indicator-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="timer-row" id="timer-row-2">
+        <div class="left-panel">
+            <button class="start-btn" onclick="startTimerWorkflow(2)">スタート</button>
+            <button class="stop-btn" onclick="stopSingleTimer(2)">停止</button>
+        </div>
+        <div class="main-panel">
+            <div class="row-line">
+                <input type="text" class="name-input" value="タイマー②">
+                <div class="input-box">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-input" placeholder="制限時間入力" maxlength="4" oninput="validateInput(this)" onblur="formatInput(this)">
+                </div>
+                <div class="repeat-box">
+                    リピート: 
+                    <select class="repeat-select">
+                        <option value="OFF">OFF</option>
+                        <option value="ON">ON</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row-line">
+                <div class="display-box left count-up">00:00</div>
+                <div class="display-box right count-down">00:00</div>
+            </div>
+            <div class="indicator-container">
+                <div class="indicator-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="timer-row" id="timer-row-3">
+        <div class="left-panel">
+            <button class="start-btn" onclick="startTimerWorkflow(3)">スタート</button>
+            <button class="stop-btn" onclick="stopSingleTimer(3)">停止</button>
+        </div>
+        <div class="main-panel">
+            <div class="row-line">
+                <input type="text" class="name-input" value="タイマー③">
+                <div class="input-box">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-input" placeholder="制限時間入力" maxlength="4" oninput="validateInput(this)" onblur="formatInput(this)">
+                </div>
+                <div class="repeat-box">
+                    リピート: 
+                    <select class="repeat-select">
+                        <option value="OFF">OFF</option>
+                        <option value="ON">ON</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row-line">
+                <div class="display-box left count-up">00:00</div>
+                <div class="display-box right count-down">00:00</div>
+            </div>
+            <div class="indicator-container">
+                <div class="indicator-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="timer-row" id="timer-row-4">
+        <div class="left-panel">
+            <button class="start-btn" onclick="startTimerWorkflow(4)">スタート</button>
+            <button class="stop-btn" onclick="stopSingleTimer(4)">停止</button>
+        </div>
+        <div class="main-panel">
+            <div class="row-line">
+                <input type="text" class="name-input" value="タイマー④">
+                <div class="input-box">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-input" placeholder="制限時間入力" maxlength="4" oninput="validateInput(this)" onblur="formatInput(this)">
+                </div>
+                <div class="repeat-box">
+                    リピート: 
+                    <select class="repeat-select">
+                        <option value="OFF">OFF</option>
+                        <option value="ON">ON</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row-line">
+                <div class="display-box left count-up">00:00</div>
+                <div class="display-box right count-down">00:00</div>
+            </div>
+            <div class="indicator-container">
+                <div class="indicator-bar"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const timers = {
+        1: { intervalId: null, timeoutId: null, totalSeconds: 0, currentSeconds: 0, isSpeakingWorkflow: false },
+        2: { intervalId: null, timeoutId: null, totalSeconds: 0, currentSeconds: 0, isSpeakingWorkflow: false },
+        3: { intervalId: null, timeoutId: null, totalSeconds: 0, currentSeconds: 0, isSpeakingWorkflow: false },
+        4: { intervalId: null, timeoutId: null, totalSeconds: 0, currentSeconds: 0, isSpeakingWorkflow: false }
+    };
+
+    function validateInput(input) {
+        input.value = input.value.replace(/[^0-9]/g, '');
+    }
+
+    function formatInput(input) {
+        let value = input.value;
+        if (value === '') return;
+        value = value.padStart(4, '0');
+        let mins = parseInt(value.substring(0, 2), 10);
+        let secs = parseInt(value.substring(2, 4), 10);
+        if (mins > 59) mins = 59;
+        if (secs > 59) secs = 59;
+        input.value = String(mins).padStart(2, '0') + String(secs).padStart(2, '0');
+    }
+
+    function getGoogleJapaneseVoice() {
+        const voices = window.speechSynthesis.getVoices();
+        let voice = voices.find(v => v.lang === 'ja-JP' && v.name.includes('Google'));
+        if (!voice) { voice = voices.find(v => v.lang === 'ja-JP'); }
+        return voice;
+    }
+    window.speechSynthesis.onvoiceschanged = getGoogleJapaneseVoice;
+
+    function speak(text) {
+        return new Promise((resolve) => {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ja-JP';
+            const selectedVoice = getGoogleJapaneseVoice();
+            if (selectedVoice) { utterance.voice = selectedVoice; }
+            utterance.rate = 1.1; 
+            utterance.onend = () => resolve();
+            utterance.onerror = () => resolve(); 
+            window.speechSynthesis.speak(utterance);
+        });
+    }
+
+    function getSpeechTimeText(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        let text = "";
+        if (mins > 0) text += `${mins}分`;
+        if (secs > 0 || mins === 0) text += `${secs}秒`;
+        return text;
+    }
+
+    function formatTimeDisplay(seconds) {
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    async function startTimerWorkflow(id) {
+        const row = document.getElementById(`timer-row-${id}`);
+        const inputVal = row.querySelector('.time-input').value;
+        
+        if (inputVal.length !== 4) {
+            alert("制限時間を4桁の数字（例: 0630）で入力してください。");
+            return;
+        }
+
+        const mins = parseInt(inputVal.substring(0, 2), 10);
+        const secs = parseInt(inputVal.substring(2, 4), 10);
+        const totalSeconds = (mins * 60) + secs;
+
+        if (totalSeconds <= 0) {
+            alert("0秒以上の時間を設定してください。");
+            return;
+        }
+
+        resetSingleTimerTracks(id);
+
+        timers[id].totalSeconds = totalSeconds;
+        timers[id].currentSeconds = 0;
+        timers[id].isSpeakingWorkflow = true;
+        updateUI(id);
+
+        const startBtn = row.querySelector('.start-btn');
+        startBtn.disabled = true;
+
+        // 1. 最初のアナウンス
+        const timeText = getSpeechTimeText(totalSeconds);
+        await speak(timeText);
+        if (!timers[id].isSpeakingWorkflow) return; 
+
+        await speak("用意");
+        if (!timers[id].isSpeakingWorkflow) return;
+
+        // 2. 「はじめ」の「は」と同時に裏側のタイマーカウントを開始させる
+        speak("はじめ"); 
+        timers[id].isSpeakingWorkflow = false;
+        runTimer(id);
+    }
+
+    function runTimer(id) {
+        const row = document.getElementById(`timer-row-${id}`);
+        const repeatSelect = row.querySelector('.repeat-select');
+        const startBtn = row.querySelector('.start-btn');
+
+        // 音声エンジン依存の読み上げ時間ラグ（例：「5秒」と言うのにかかる約1秒強）を
+        // あらかじめ引き算して、ぴったり「や」の瞬間が目標秒数になるよう調整
+        const preSpeakOffset = 1; 
+
+        timers[id].intervalId = setInterval(async () => {
+            timers[id].currentSeconds++;
+            updateUI(id);
+
+            // 制限時間から「やめ」直前アナウンス分の時間を引いたタイミングで音声を開始
+            if (timers[id].currentSeconds >= timers[id].totalSeconds - preSpeakOffset) {
+                clearInterval(timers[id].intervalId);
+                timers[id].intervalId = null;
+
+                const timeText = getSpeechTimeText(timers[id].totalSeconds);
+
+                // タイムアップ直前のアナウンス（〇分〇秒、）を開始
+                await speak(`${timeText}、`);
+
+                // 「やめ」の「や」を発声するこの瞬間に、数字を完全に満了状態にする
+                timers[id].currentSeconds = timers[id].totalSeconds;
+                updateUI(id);
+
+                // 「やめ」を発声
+                await speak("やめ");
+
+                // 「め」まで言い終わった瞬間にインジケーターを戻す
+                const barEl = row.querySelector('.indicator-bar');
+                barEl.style.width = '0%';
+
+                if (repeatSelect.value === "ON") {
+                    timers[id].timeoutId = setTimeout(() => {
+                        startTimerWorkflow(id);
+                    }, 10000);
+                } else {
+                    startBtn.disabled = false;
+                }
+            }
+        }, 1000);
+    }
+
+    function updateUI(id) {
+        const row = document.getElementById(`timer-row-${id}`);
+        const countUpEl = row.querySelector('.count-up');
+        const countDownEl = row.querySelector('.count-down');
+        const barEl = row.querySelector('.indicator-bar');
+
+        const current = timers[id].currentSeconds;
+        const total = timers[id].totalSeconds;
+        const remaining = Math.max(0, total - current);
+
+        countUpEl.innerText = formatTimeDisplay(current);
+        countDownEl.innerText = formatTimeDisplay(remaining);
+
+        if (total > 0 && current < total) {
+            const percentage = (current / total) * 100;
+            barEl.style.width = `${percentage}%`;
+        } else if (current === total) {
+            barEl.style.width = '100%';
+        }
+    }
+
+    function resetSingleTimerTracks(id) {
+        timers[id].isSpeakingWorkflow = false;
+        if (timers[id].intervalId) {
+            clearInterval(timers[id].intervalId);
+            timers[id].intervalId = null;
+        }
+        if (timers[id].timeoutId) {
+            clearTimeout(timers[id].timeoutId);
+            timers[id].timeoutId = null;
+        }
+    }
+
+    function stopSingleTimer(id) {
+        if (timers[id].isSpeakingWorkflow || timers[id].intervalId) {
+            window.speechSynthesis.cancel();
+        }
+        resetSingleTimerTracks(id);
+        const row = document.getElementById(`timer-row-${id}`);
+        const startBtn = row.querySelector('.start-btn');
+        startBtn.disabled = false;
+        timers[id].currentSeconds = 0;
+        timers[id].totalSeconds = 0;
+        updateUI(id);
+        row.querySelector('.indicator-bar').style.width = '0%';
+    }
+
+    function allStop() {
+        window.speechSynthesis.cancel();
+        for (let id = 1; id <= 4; id++) {
+            resetSingleTimerTracks(id);
+            const row = document.getElementById(`timer-row-${id}`);
+            const startBtn = row.querySelector('.start-btn');
+            startBtn.disabled = false;
+            timers[id].currentSeconds = 0;
+            timers[id].totalSeconds = 0;
+            updateUI(id);
+            row.querySelector('.indicator-bar').style.width = '0%';
+        }
+    }
+</script>
+
+</body>
+</html>
